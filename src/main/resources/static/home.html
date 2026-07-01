@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel Usuario - Reservas UV</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="/img/logo_uv.png" alt="Universidad de Valparaíso">
+        </div>
+
+        <div class="sidebar-title">Panel Usuario</div>
+
+        <nav class="menu">
+            <a href="/home.html" class="active">📊 Panel Usuario</a>
+            <a href="/reservar.html">🗓️ Reservar Espacio</a>
+            <a href="/mis-reservas.html">📋 Mis Reservas</a>
+            <a href="/mi-calendario.html">📅 Mi Calendario</a>
+            <a href="#" onclick="cerrarSesion()">🚪 Cerrar Sesión</a>
+        </nav>
+
+        <div class="sidebar-powered">
+            <span>Powered by</span>
+            <img src="/img/logo_iacc.png" alt="IACC Online">
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <h1>Panel Usuario</h1>
+            <div class="breadcrumb">Bienvenido: <strong id="nombreUsuario"></strong></div>
+        </div>
+
+        <div class="page-content">
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <span>Mis reservas</span>
+                    <strong id="totalMisReservas">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Próximas reservas</span>
+                    <strong id="totalProximas">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Reservas esta semana</span>
+                    <strong id="totalSemana">0</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Sala más utilizada</span>
+                    <strong id="salaMasUtilizada" class="stat-text">-</strong>
+                </div>
+            </div>
+
+            <div class="analytics-grid mt-20">
+                <div class="card">
+                    <div class="section-title-row">
+                        <div>
+                            <h2>Próxima Reserva</h2>
+                            <span class="muted-text">Actividad más cercana registrada</span>
+                        </div>
+                    </div>
+
+                    <div id="proximaReservaUsuario" class="next-reservation-box"></div>
+
+                    <div class="actions">
+                        <a href="/reservar.html" class="btn-primary">Nueva Reserva</a>
+                        <a href="/mis-reservas.html" class="btn-secondary">Ver Mis Reservas</a>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-title-row">
+                        <div>
+                            <h2>Accesos Rápidos</h2>
+                            <span class="muted-text">Opciones principales del usuario</span>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions-grid">
+                        <a href="/reservar.html" class="quick-action-card">
+                            <strong>🗓️ Reservar Espacio</strong>
+                            <span>Crear una nueva solicitud de reserva.</span>
+                        </a>
+
+                        <a href="/mis-reservas.html" class="quick-action-card">
+                            <strong>📋 Mis Reservas</strong>
+                            <span>Consultar, editar o eliminar tus reservas.</span>
+                        </a>
+
+                        <a href="/mi-calendario.html" class="quick-action-card">
+                            <strong>📅 Mi Calendario</strong>
+                            <span>Ver tus reservas distribuidas por fecha.</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-20">
+                <div class="section-title-row">
+                    <div>
+                        <h2>Mis Próximas Reservas</h2>
+                        <span class="muted-text">Últimas reservas futuras registradas</span>
+                    </div>
+                </div>
+
+                <div id="listaProximasReservasUsuario" class="compact-list"></div>
+            </div>
+
+        </div>
+    </main>
+
+</div>
+
+<script>
+    const usuario = validarSesion();
+
+    function formatearFecha(fecha) {
+        if (!fecha) return "";
+        const partes = fecha.split("-");
+        if (partes.length !== 3) return fecha;
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+
+    function formatearHora(hora) {
+        if (!hora) return "";
+        return hora.substring(0, 5);
+    }
+
+    function fechaHoraReserva(reserva) {
+        return new Date(`${reserva.fecha}T${formatearHora(reserva.horaInicio) || "00:00"}`);
+    }
+
+    function inicioSemana(fecha) {
+        const copia = new Date(fecha);
+        const dia = copia.getDay() === 0 ? 7 : copia.getDay();
+        copia.setDate(copia.getDate() - dia + 1);
+        copia.setHours(0, 0, 0, 0);
+        return copia;
+    }
+
+    function finSemana(fecha) {
+        const inicio = inicioSemana(fecha);
+        const fin = new Date(inicio);
+        fin.setDate(inicio.getDate() + 6);
+        fin.setHours(23, 59, 59, 999);
+        return fin;
+    }
+
+    async function cargarPanelUsuario() {
+        try {
+            const usuarioId = localStorage.getItem("usuarioId");
+            const res = await fetch("/reservas?usuarioId=" + usuarioId);
+
+            if (!res.ok) {
+                throw new Error("No fue posible cargar las reservas");
+            }
+
+            const reservas = await res.json();
+
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+
+            const proximas = reservas
+                .filter(r => new Date(r.fecha + "T00:00:00") >= hoy)
+                .sort((a, b) => fechaHoraReserva(a) - fechaHoraReserva(b));
+
+            const semanaInicio = inicioSemana(new Date());
+            const semanaFin = finSemana(new Date());
+
+            const reservasSemana = reservas.filter(r => {
+                const fecha = new Date(r.fecha + "T00:00:00");
+                return fecha >= semanaInicio && fecha <= semanaFin;
+            });
+
+            const conteoSalas = {};
+            reservas.forEach(r => {
+                const nombreSala = r.sala?.nombre || "Sin sala";
+                conteoSalas[nombreSala] = (conteoSalas[nombreSala] || 0) + 1;
+            });
+
+            const salaMasUsada = Object.keys(conteoSalas)
+                .sort((a, b) => conteoSalas[b] - conteoSalas[a])[0];
+
+            document.getElementById("totalMisReservas").innerText = reservas.length;
+            document.getElementById("totalProximas").innerText = proximas.length;
+            document.getElementById("totalSemana").innerText = reservasSemana.length;
+            document.getElementById("salaMasUtilizada").innerText = salaMasUsada || "-";
+
+            renderizarProximaReserva(proximas[0]);
+            renderizarListaProximas(proximas.slice(0, 5));
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje("No fue posible cargar el resumen del usuario.", "error");
+        }
+    }
+
+    function renderizarProximaReserva(reserva) {
+        const contenedor = document.getElementById("proximaReservaUsuario");
+
+        if (!reserva) {
+            contenedor.innerHTML = `
+                <div class="empty-box">
+                    No tienes próximas reservas registradas.
+                </div>
+            `;
+            return;
+        }
+
+        const equipos = reserva.equipamientos && reserva.equipamientos.length > 0
+            ? reserva.equipamientos.map(e => e.nombre).join(", ")
+            : "Sin equipamiento solicitado";
+
+        contenedor.innerHTML = `
+            <div class="next-reservation-main">
+                <h3>${reserva.sala?.nombre || "Sala"}</h3>
+                <p><strong>Capacidad:</strong> ${reserva.sala?.capacidad || 0} personas</p>
+                <p><strong>Fecha:</strong> ${formatearFecha(reserva.fecha)}</p>
+                <p><strong>Horario:</strong> ${formatearHora(reserva.horaInicio)} - ${formatearHora(reserva.horaFin)}</p>
+                <p><strong>Equipamiento:</strong> ${equipos}</p>
+            </div>
+        `;
+    }
+
+    function renderizarListaProximas(lista) {
+        const contenedor = document.getElementById("listaProximasReservasUsuario");
+        contenedor.innerHTML = "";
+
+        if (lista.length === 0) {
+            contenedor.innerHTML = `<div class="empty-box">No tienes reservas futuras.</div>`;
+            return;
+        }
+
+        lista.forEach(r => {
+            contenedor.innerHTML += `
+                <div class="compact-item">
+                    <strong>${r.sala?.nombre || "Sala"}</strong>
+                    <span>${formatearFecha(r.fecha)} · ${formatearHora(r.horaInicio)} - ${formatearHora(r.horaFin)}</span>
+                    <small>${r.descripcion || "Sin descripción"}</small>
+                </div>
+            `;
+        });
+    }
+
+    cargarPanelUsuario();
+</script>
+
+</body>
+</html>

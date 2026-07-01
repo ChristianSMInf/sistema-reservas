@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis Reservas - Reservas UV</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="/img/logo_uv.png" alt="Universidad de Valparaíso">
+        </div>
+
+        <div class="sidebar-title">Panel Usuario</div>
+
+        <nav class="menu">
+            <a href="/home.html">📊 Panel Usuario</a>
+            <a href="/reservar.html">🗓️ Reservar Espacio</a>
+            <a href="/mis-reservas.html" class="active">📋 Mis Reservas</a>
+            <a href="/mi-calendario.html">📅 Mi Calendario</a>
+            <a href="#" onclick="cerrarSesion()">🚪 Cerrar Sesión</a>
+        </nav>
+
+        <div class="sidebar-powered">
+            <span>Powered by</span>
+            <img src="/img/logo_iacc.png" alt="IACC Online">
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <h1>Mis Reservas</h1>
+            <div class="breadcrumb">Bienvenido: <strong id="nombreUsuario"></strong></div>
+        </div>
+
+        <div class="page-content">
+
+            <div id="editorReserva" class="card mb-20" style="display:none;">
+                <h2>Editar Reserva</h2>
+                <br>
+
+                <form id="formEditarReserva">
+                    <input type="hidden" id="editReservaId">
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="editSala">Sala o Auditorio</label>
+                            <input type="hidden" id="editSala">
+
+                            <div class="custom-select" id="selectorEditSala">
+                                <button
+                                        type="button"
+                                        class="custom-select-trigger"
+                                        onclick="alternarSelectorPersonalizado('selectorEditSala')">
+                                    <span id="textoEditSala">Seleccione una sala o auditorio</span>
+                                    <span class="custom-select-arrow">⌄</span>
+                                </button>
+
+                                <div class="custom-select-menu" id="opcionesEditSala"></div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="editFecha">Fecha</label>
+                            <input type="date" id="editFecha" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="editHoraInicio">Hora Inicio</label>
+                            <select id="editHoraInicio" required></select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="editHoraFin">Hora Término</label>
+                            <select id="editHoraFin" required></select>
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="editDescripcion">Descripción / Motivo</label>
+                            <textarea id="editDescripcion"></textarea>
+                        </div>
+
+                        <div class="form-group full">
+                            <label>Equipamiento Requerido</label>
+                            <div id="editEquipamientosContainer" class="checkbox-group"></div>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button type="submit" class="btn-primary">Guardar Cambios</button>
+                        <button type="button" class="btn-secondary" onclick="cerrarEditor()">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card mb-20">
+                <div class="section-title-row">
+                    <div>
+                        <h2>Filtros de Mis Reservas</h2>
+                        <span class="muted-text">Busca por sala, descripción o rango de fechas</span>
+                    </div>
+
+                    <a href="/reservar.html" class="btn-primary">+ Nueva Reserva</a>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="filtroTexto">Buscar</label>
+                        <input type="text" id="filtroTexto" placeholder="Ej: Auditorio, reunión, laboratorio">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filtroFechaDesde">Fecha desde</label>
+                        <input type="date" id="filtroFechaDesde">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filtroFechaHasta">Fecha hasta</label>
+                        <input type="date" id="filtroFechaHasta">
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button type="button" class="btn-primary" onclick="aplicarFiltros()">Aplicar Filtros</button>
+                    <button type="button" class="btn-secondary" onclick="limpiarFiltros()">Limpiar Filtros</button>
+                </div>
+            </div>
+
+            <div class="card">
+
+                <div class="section-title-row">
+                    <div>
+                        <h2>Reservas Registradas</h2>
+                        <span class="muted-text" id="contadorReservasUsuario">Mostrando 0 reservas</span>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Sala o Auditorio</th>
+                            <th>Fecha</th>
+                            <th>Horario</th>
+                            <th>Descripción</th>
+                            <th>Equipamiento</th>
+                            <th>Acción</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="tabla"></tbody>
+                    </table>
+                </div>
+
+                <div id="mensajeVacio" class="empty-box" style="display:none;">
+                    No tienes reservas registradas con los filtros seleccionados.
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+</div>
+
+<script>
+    validarSesion();
+
+    let reservasUsuario = [];
+    let salasDisponibles = [];
+    let reservaEditando = null;
+
+    function formatearFecha(fecha) {
+        if (!fecha) return "";
+        const partes = fecha.split("-");
+        if (partes.length !== 3) return fecha;
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+
+    function formatearHora(hora) {
+        if (!hora) return "";
+        return hora.substring(0, 5);
+    }
+
+    function generarHoras(inicio, fin) {
+        const horas = [];
+        let [h, m] = inicio.split(":").map(Number);
+
+        while (true) {
+            const hora = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+            horas.push(hora);
+
+            m += 30;
+
+            if (m === 60) {
+                m = 0;
+                h++;
+            }
+
+            const actual = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+            if (actual > fin) {
+                break;
+            }
+        }
+
+        return horas;
+    }
+
+    function cargarHorasEdicion(fecha, horaInicioSeleccionada, horaFinSeleccionada) {
+        const hi = document.getElementById("editHoraInicio");
+        const hf = document.getElementById("editHoraFin");
+
+        hi.innerHTML = "";
+        hf.innerHTML = "";
+
+        if (!fecha) return;
+
+        const dia = new Date(fecha + "T00:00:00").getDay();
+        let horas = [];
+
+        if (dia === 0) {
+            mostrarMensaje("No se permiten reservas los domingos.", "warning");
+            document.getElementById("editFecha").value = "";
+            return;
+        }
+
+        if (dia >= 1 && dia <= 5) {
+            horas = generarHoras("08:00", "22:00");
+        }
+
+        if (dia === 6) {
+            horas = generarHoras("08:00", "14:00");
+        }
+
+        horas.forEach(h => {
+            hi.innerHTML += `<option value="${h}">${h}</option>`;
+            hf.innerHTML += `<option value="${h}">${h}</option>`;
+        });
+
+        if (horaInicioSeleccionada) {
+            hi.value = formatearHora(horaInicioSeleccionada);
+        }
+
+        if (horaFinSeleccionada) {
+            hf.value = formatearHora(horaFinSeleccionada);
+        }
+    }
+
+    async function cargarSalasDisponibles() {
+        const res = await fetch("/salas");
+        const salas = await res.json();
+        salasDisponibles = salas.filter(s => s.disponible);
+    }
+
+    function renderizarOpcionesEditSala(opcionesSala) {
+        const contenedor = document.getElementById("opcionesEditSala");
+        contenedor.innerHTML = "";
+
+        if (opcionesSala.length === 0) {
+            contenedor.innerHTML = `
+                <div class="custom-select-empty">
+                    No hay salas disponibles
+                </div>
+            `;
+            return;
+        }
+
+        opcionesSala.forEach(s => {
+            const opcion = document.createElement("button");
+            opcion.type = "button";
+            opcion.className = "custom-select-option";
+
+            opcion.innerHTML = `
+                <strong>${escaparHtml(s.nombre)}</strong>
+                <span>: ${s.capacidad || 0} personas</span>
+            `;
+
+            opcion.addEventListener("click", function() {
+                seleccionarEditSala(s, true);
+            });
+
+            contenedor.appendChild(opcion);
+        });
+    }
+
+    function seleccionarEditSala(sala, actualizarEquipamiento) {
+        document.getElementById("editSala").value = sala.id;
+
+        document.getElementById("textoEditSala").innerHTML = `
+            <strong>${escaparHtml(sala.nombre)}</strong>
+            <span>: ${sala.capacidad || 0} personas</span>
+        `;
+
+        cerrarSelectoresPersonalizados();
+
+        if (actualizarEquipamiento) {
+            cargarEquipamientosEdicion(sala.id, []);
+        }
+    }
+
+    function limpiarSelectorEditSala() {
+        document.getElementById("editSala").value = "";
+        document.getElementById("textoEditSala").innerHTML =
+            "Seleccione una sala o auditorio";
+    }
+
+    async function cargarEquipamientosEdicion(salaId, idsSeleccionados = []) {
+        const container = document.getElementById("editEquipamientosContainer");
+        container.innerHTML = "";
+
+        if (!salaId) {
+            container.innerHTML = `<p class="muted-text">Seleccione una sala para ver su equipamiento disponible.</p>`;
+            return;
+        }
+
+        const res = await fetch(`/salas/${salaId}/equipamientos`);
+
+        if (!res.ok) {
+            container.innerHTML = `<p class="empty-box">No fue posible cargar el equipamiento de la sala.</p>`;
+            return;
+        }
+
+        const equipos = await res.json();
+
+        if (equipos.length === 0) {
+            container.innerHTML = `<p class="empty-box">Esta sala no tiene equipamiento habilitado.</p>`;
+            return;
+        }
+
+        equipos.forEach(e => {
+            const checked = idsSeleccionados.includes(e.id) ? "checked" : "";
+
+            container.innerHTML += `
+                <label class="checkbox-item">
+                    <input type="checkbox" value="${e.id}" name="editEquipamiento" ${checked}>
+                    <span>${e.nombre}</span>
+                </label>
+            `;
+        });
+    }
+
+    async function cargarReservas() {
+        const usuarioId = localStorage.getItem("usuarioId");
+
+        if (!usuarioId) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        try {
+            const res = await fetch("/reservas?usuarioId=" + usuarioId);
+
+            if (!res.ok) {
+                throw new Error("Error al obtener reservas");
+            }
+
+            reservasUsuario = await res.json();
+            renderizarReservas(obtenerReservasFiltradas());
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje("Error cargando reservas.", "error");
+        }
+    }
+
+    function obtenerReservasFiltradas() {
+        const texto = (document.getElementById("filtroTexto").value || "").trim().toLowerCase();
+        const fechaDesde = document.getElementById("filtroFechaDesde").value;
+        const fechaHasta = document.getElementById("filtroFechaHasta").value;
+
+        return reservasUsuario.filter(r => {
+            const sala = (r.sala?.nombre || "").toLowerCase();
+            const descripcion = (r.descripcion || "").toLowerCase();
+
+            const coincideTexto = !texto || sala.includes(texto) || descripcion.includes(texto);
+            const coincideDesde = !fechaDesde || r.fecha >= fechaDesde;
+            const coincideHasta = !fechaHasta || r.fecha <= fechaHasta;
+
+            return coincideTexto && coincideDesde && coincideHasta;
+        });
+    }
+
+    function aplicarFiltros() {
+        const fechaDesde = document.getElementById("filtroFechaDesde").value;
+        const fechaHasta = document.getElementById("filtroFechaHasta").value;
+
+        if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+            mostrarMensaje("La fecha desde no puede ser mayor que la fecha hasta.", "warning");
+            return;
+        }
+
+        renderizarReservas(obtenerReservasFiltradas());
+    }
+
+    function limpiarFiltros() {
+        document.getElementById("filtroTexto").value = "";
+        document.getElementById("filtroFechaDesde").value = "";
+        document.getElementById("filtroFechaHasta").value = "";
+        renderizarReservas(reservasUsuario);
+    }
+
+    function renderizarReservas(lista) {
+        const tabla = document.getElementById("tabla");
+        const mensajeVacio = document.getElementById("mensajeVacio");
+        const contador = document.getElementById("contadorReservasUsuario");
+
+        tabla.innerHTML = "";
+        contador.innerText = `Mostrando ${lista.length} de ${reservasUsuario.length} reservas`;
+
+        if (lista.length === 0) {
+            mensajeVacio.style.display = "block";
+            return;
+        }
+
+        mensajeVacio.style.display = "none";
+
+        lista.forEach(r => {
+            const tr = document.createElement("tr");
+
+            const equipos = r.equipamientos && r.equipamientos.length > 0
+                ? r.equipamientos.map(e => e.nombre).join(", ")
+                : "-";
+
+            tr.innerHTML = `
+                <td>${r.sala?.nombre || ""}</td>
+                <td>${formatearFecha(r.fecha)}</td>
+                <td>${formatearHora(r.horaInicio)} - ${formatearHora(r.horaFin)}</td>
+                <td>${r.descripcion || "-"}</td>
+                <td>${equipos}</td>
+                <td>
+                    <div class="inline-actions">
+                        <button class="icon-btn edit" title="Editar" onclick="abrirEditor(${r.id})">✏️</button>
+                        <button class="icon-btn delete" title="Eliminar" onclick="eliminar(${r.id})">✖</button>
+                    </div>
+                </td>
+            `;
+
+            tabla.appendChild(tr);
+        });
+    }
+
+    async function abrirEditor(id) {
+        reservaEditando = reservasUsuario.find(r => r.id === id);
+
+        if (!reservaEditando) {
+            mostrarMensaje("Reserva no encontrada.", "error");
+            return;
+        }
+
+        await cargarSalasDisponibles();
+
+        const salaActualId = reservaEditando.sala?.id;
+        const opcionesSala = [...salasDisponibles];
+
+        if (salaActualId && !opcionesSala.some(s => s.id === salaActualId)) {
+            opcionesSala.push(reservaEditando.sala);
+        }
+
+        renderizarOpcionesEditSala(opcionesSala);
+
+        document.getElementById("editReservaId").value = reservaEditando.id;
+
+        if (reservaEditando.sala) {
+            seleccionarEditSala(reservaEditando.sala, false);
+        } else {
+            limpiarSelectorEditSala();
+        }
+        document.getElementById("editFecha").value = reservaEditando.fecha || "";
+        document.getElementById("editDescripcion").value = reservaEditando.descripcion || "";
+
+        cargarHorasEdicion(
+            reservaEditando.fecha,
+            reservaEditando.horaInicio,
+            reservaEditando.horaFin
+        );
+
+        const idsEquipamientos = (reservaEditando.equipamientos || []).map(e => e.id);
+        await cargarEquipamientosEdicion(salaActualId, idsEquipamientos);
+
+        document.getElementById("editorReserva").style.display = "block";
+        document.getElementById("editorReserva").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    function cerrarEditor() {
+        reservaEditando = null;
+        document.getElementById("editorReserva").style.display = "none";
+        document.getElementById("formEditarReserva").reset();
+        limpiarSelectorEditSala();
+    }
+
+    document.getElementById("editFecha").addEventListener("change", function() {
+        cargarHorasEdicion(this.value);
+    });
+
+    document.getElementById("filtroTexto").addEventListener("input", aplicarFiltros);
+    document.getElementById("filtroFechaDesde").addEventListener("change", aplicarFiltros);
+    document.getElementById("filtroFechaHasta").addEventListener("change", aplicarFiltros);
+
+    document.getElementById("formEditarReserva").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const id = document.getElementById("editReservaId").value;
+        const salaId = document.getElementById("editSala").value;
+        const hi = document.getElementById("editHoraInicio").value;
+        const hf = document.getElementById("editHoraFin").value;
+
+        if (!salaId) {
+            mostrarMensaje("Seleccione una sala o auditorio.", "warning");
+            return;
+        }
+
+        if (hi >= hf) {
+            mostrarMensaje("La hora de término debe ser mayor que la hora de inicio.", "warning");
+            return;
+        }
+
+        const equipamientos = Array.from(
+            document.querySelectorAll('input[name="editEquipamiento"]:checked')
+        ).map(e => ({ id: e.value }));
+
+        const reservaActualizada = {
+            fecha: document.getElementById("editFecha").value,
+            horaInicio: hi,
+            horaFin: hf,
+            descripcion: document.getElementById("editDescripcion").value,
+            sala: { id: salaId },
+            usuario: { id: localStorage.getItem("usuarioId") },
+            equipamientos: equipamientos
+        };
+
+        try {
+            const response = await fetch("/reservas/" + id, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(reservaActualizada)
+            });
+
+            if (response.ok) {
+                await mostrarMensaje("Reserva actualizada correctamente.", "success");
+                cerrarEditor();
+                cargarReservas();
+            } else {
+                const mensaje = await response.text();
+                mostrarMensaje(mensaje || "No fue posible actualizar la reserva.", "error");
+            }
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje("Error al conectar con el servidor.", "error");
+        }
+    });
+
+    async function eliminar(id) {
+        const confirmar = await confirmarAccion("¿Eliminar esta reserva?", "Confirmar eliminación");
+
+        if (!confirmar) {
+            return;
+        }
+
+        try {
+            const response = await fetch("/reservas/" + id, {
+                method: "DELETE"
+            });
+
+            if (response.ok) {
+                await mostrarMensaje("Reserva eliminada correctamente.", "success");
+                cargarReservas();
+            } else {
+                mostrarMensaje("No fue posible eliminar la reserva.", "error");
+            }
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje("No fue posible eliminar la reserva.", "error");
+        }
+    }
+
+    cargarReservas();
+</script>
+
+</body>
+</html>

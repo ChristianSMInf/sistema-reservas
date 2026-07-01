@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi Calendario - Reservas UV</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="/img/logo_uv.png" alt="Universidad de Valparaíso">
+        </div>
+
+        <div class="sidebar-title">Panel Usuario</div>
+
+        <nav class="menu">
+            <a href="/home.html">📊 Panel Usuario</a>
+            <a href="/reservar.html">🗓️ Reservar Espacio</a>
+            <a href="/mis-reservas.html">📋 Mis Reservas</a>
+            <a href="/mi-calendario.html" class="active">📅 Mi Calendario</a>
+            <a href="#" onclick="cerrarSesion()">🚪 Cerrar Sesión</a>
+        </nav>
+
+        <div class="sidebar-powered">
+            <span>Powered by</span>
+            <img src="/img/logo_iacc.png" alt="IACC Online">
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <h1>Mi Calendario</h1>
+            <div class="breadcrumb">Bienvenido: <strong id="nombreUsuario"></strong></div>
+        </div>
+
+        <div class="page-content">
+            <div class="card">
+                <div class="calendar-header">
+                    <button class="btn-secondary" onclick="cambiarMes(-1)">‹ Mes anterior</button>
+                    <h2 id="tituloCalendario"></h2>
+                    <button class="btn-secondary" onclick="cambiarMes(1)">Mes siguiente ›</button>
+                </div>
+
+                <div class="calendar-grid calendar-weekdays">
+                    <div>Lun</div>
+                    <div>Mar</div>
+                    <div>Mié</div>
+                    <div>Jue</div>
+                    <div>Vie</div>
+                    <div>Sáb</div>
+                    <div>Dom</div>
+                </div>
+
+                <div id="calendarioReservas" class="calendar-grid"></div>
+            </div>
+
+            <div class="card mt-20">
+                <h2>Reservas del Día Seleccionado</h2>
+                <br>
+                <div id="detalleDia" class="compact-list">
+                    <div class="empty-box">Seleccione un día del calendario para ver el detalle.</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+</div>
+
+<script>
+    validarSesion();
+
+    let reservasUsuario = [];
+    let fechaCalendario = new Date();
+
+    function formatearFecha(fecha) {
+        if (!fecha) return "";
+        const partes = fecha.split("-");
+        if (partes.length !== 3) return fecha;
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+
+    function formatearHora(hora) {
+        if (!hora) return "";
+        return hora.substring(0, 5);
+    }
+
+    async function cargarReservasCalendario() {
+        try {
+            const usuarioId = localStorage.getItem("usuarioId");
+            const res = await fetch("/reservas?usuarioId=" + usuarioId);
+
+            if (!res.ok) {
+                throw new Error("No fue posible cargar las reservas");
+            }
+
+            reservasUsuario = await res.json();
+            dibujarCalendario();
+
+        } catch (error) {
+            console.error(error);
+            mostrarMensaje("No fue posible cargar el calendario personal.", "error");
+        }
+    }
+
+    function cambiarMes(cambio) {
+        fechaCalendario.setMonth(fechaCalendario.getMonth() + cambio);
+        dibujarCalendario();
+    }
+
+    function reservasPorFecha(fechaISO) {
+        return reservasUsuario.filter(r => r.fecha === fechaISO);
+    }
+
+    function dibujarCalendario() {
+        const contenedor = document.getElementById("calendarioReservas");
+        const titulo = document.getElementById("tituloCalendario");
+
+        const anio = fechaCalendario.getFullYear();
+        const mes = fechaCalendario.getMonth();
+
+        const nombreMes = fechaCalendario.toLocaleDateString("es-CL", {
+            month: "long",
+            year: "numeric"
+        });
+
+        titulo.innerText = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+        contenedor.innerHTML = "";
+
+        const primerDia = new Date(anio, mes, 1);
+        const ultimoDia = new Date(anio, mes + 1, 0);
+
+        let diaSemana = primerDia.getDay();
+        diaSemana = diaSemana === 0 ? 7 : diaSemana;
+
+        for (let i = 1; i < diaSemana; i++) {
+            contenedor.innerHTML += `<div class="calendar-day empty"></div>`;
+        }
+
+        for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
+            const fechaISO = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+            const reservasDia = reservasPorFecha(fechaISO);
+
+            let eventos = "";
+
+            reservasDia.forEach(r => {
+                eventos += `
+                    <div class="calendar-event">
+                        <strong>${formatearHora(r.horaInicio)}</strong>
+                        ${r.sala?.nombre || "Sala"}
+                    </div>
+                `;
+            });
+
+            contenedor.innerHTML += `
+                <div class="calendar-day clickable-day" onclick="mostrarDetalleDia('${fechaISO}')">
+                    <div class="calendar-day-number">${dia}</div>
+                    ${eventos}
+                </div>
+            `;
+        }
+    }
+
+    function mostrarDetalleDia(fechaISO) {
+        const detalle = document.getElementById("detalleDia");
+        const reservasDia = reservasPorFecha(fechaISO);
+
+        detalle.innerHTML = "";
+
+        if (reservasDia.length === 0) {
+            detalle.innerHTML = `
+                <div class="empty-box">
+                    No tienes reservas registradas para el ${formatearFecha(fechaISO)}.
+                </div>
+            `;
+            return;
+        }
+
+        reservasDia
+            .sort((a, b) => formatearHora(a.horaInicio).localeCompare(formatearHora(b.horaInicio)))
+            .forEach(r => {
+                const equipos = r.equipamientos && r.equipamientos.length > 0
+                    ? r.equipamientos.map(e => e.nombre).join(", ")
+                    : "Sin equipamiento solicitado";
+
+                detalle.innerHTML += `
+                    <div class="compact-item">
+                        <strong>${r.sala?.nombre || "Sala"}</strong>
+                        <span>${formatearFecha(r.fecha)} · ${formatearHora(r.horaInicio)} - ${formatearHora(r.horaFin)}</span>
+                        <small>${r.descripcion || "Sin descripción"}</small>
+                        <small>Equipamiento: ${equipos}</small>
+                    </div>
+                `;
+            });
+    }
+
+    cargarReservasCalendario();
+</script>
+
+</body>
+</html>

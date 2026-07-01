@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Administración - Reservas UV</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img src="/img/logo_uv.png" alt="Universidad de Valparaíso">
+        </div>
+
+        <div class="sidebar-title">Panel Administrador</div>
+
+        <nav class="menu">
+            <a href="#" class="active" onclick="mostrarSeccion('resumen', this)">📊 Resumen</a>
+            <a href="#" onclick="mostrarSeccion('crear-sala', this)">➕ Crear Sala</a>
+            <a href="#" onclick="mostrarSeccion('listar-salas', this)">🏢 Listado Salas</a>
+            <a href="#" onclick="mostrarSeccion('crear-equipamiento', this)">➕ Crear Equipamiento</a>
+            <a href="#" onclick="mostrarSeccion('listar-equipamiento', this)">🖥️ Listado Equipamiento</a>
+            <a href="#" onclick="mostrarSeccion('reservas', this)">📋 Reservas</a>
+            <a href="#" onclick="mostrarSeccion('calendario', this)">📅 Calendario</a>
+            <a href="#" onclick="mostrarSeccion('usuarios', this)">👥 Usuarios</a>
+            <a href="#" onclick="cerrarSesion()">🚪 Cerrar Sesión</a>
+        </nav>
+
+        <div class="sidebar-powered">
+            <span>Powered by</span>
+            <img src="/img/logo_iacc.png" alt="IACC Online">
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="topbar">
+            <h1 id="tituloPagina">Resumen Administrador</h1>
+            <div class="breadcrumb">Bienvenido: <strong id="nombreUsuario"></strong></div>
+        </div>
+
+        <div class="page-content">
+
+            <section id="seccion-resumen" class="admin-section active-section">
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <span>Total de salas</span>
+                        <strong id="totalSalas">0</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Salas disponibles</span>
+                        <strong id="salasDisponibles">0</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Equipamientos</span>
+                        <strong id="totalEquipamientos">0</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Reservas registradas</span>
+                        <strong id="totalReservas">0</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Usuarios registrados</span>
+                        <strong id="totalUsuarios">0</strong>
+                    </div>
+                </div>
+
+                <div class="analytics-grid mt-20">
+                    <div class="card">
+                        <div class="section-title-row">
+                            <h2>Reservas por Sala</h2>
+                            <span class="muted-text">Uso general de espacios</span>
+                        </div>
+                        <div id="graficoReservasSala" class="bar-chart"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-title-row">
+                            <h2>Disponibilidad</h2>
+                            <span class="muted-text">Estado actual de salas</span>
+                        </div>
+
+                        <div class="donut-wrap">
+                            <div id="donutDisponibilidad" class="donut-chart"></div>
+                            <div>
+                                <p><span class="legend-dot ok"></span> Disponibles: <strong id="legendDisponibles">0</strong></p>
+                                <p><span class="legend-dot off"></span> No disponibles: <strong id="legendNoDisponibles">0</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analytics-grid mt-20">
+                    <div class="card">
+                        <div class="section-title-row">
+                            <h2>Reservas por Mes</h2>
+                            <span class="muted-text">Distribución anual</span>
+                        </div>
+                        <div id="graficoReservasMes" class="mini-chart"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="section-title-row">
+                            <h2>Próximas Reservas</h2>
+                            <span class="muted-text">Agenda cercana</span>
+                        </div>
+
+                        <div id="proximasReservas" class="compact-list"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="seccion-crear-sala" class="admin-section">
+                <div class="card">
+                    <h2>Crear Sala o Auditorio</h2>
+                    <br>
+
+                    <form id="formSala">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="salaNombre">Nombre</label>
+                                <input type="text" id="salaNombre" placeholder="Ej: Auditorio Facultad Ingeniería" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="salaCapacidad">Capacidad</label>
+                                <input type="number" id="salaCapacidad" min="1" placeholder="Ej: 80" required>
+                            </div>
+
+                            <div class="form-group full">
+                                <label for="salaDescripcion">Descripción</label>
+                                <textarea id="salaDescripcion" placeholder="Descripción breve de la sala" required></textarea>
+                            </div>
+
+                            <div class="form-group full">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="salaDisponible" checked>
+                                    <span>Disponible para reservas</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" class="btn-primary">Crear Sala</button>
+                            <button type="reset" class="btn-secondary">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="seccion-listar-salas" class="admin-section">
+                <div class="card">
+                    <h2>Listado de Salas</h2>
+                    <br>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Capacidad</th>
+                                <th>Estado</th>
+                                <th>Equipamiento habilitado</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody id="tablaSalas"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="salasVacias" class="empty-box" style="display:none;">
+                        No hay salas registradas.
+                    </div>
+                </div>
+
+                <div id="gestorEquipamientoSala" class="card mt-20" style="display:none;">
+                    <h2 id="tituloGestorEquipamiento">Habilitar equipamiento para sala</h2>
+                    <br>
+
+                    <p class="muted-text">
+                        Marca los equipamientos que estarán disponibles para esta sala.
+                    </p>
+
+                    <div id="equipamientosSalaCheckboxes" class="checkbox-panel mt-20"></div>
+
+                    <div class="actions">
+                        <button class="btn-primary" onclick="guardarEquipamientoSala()">Guardar Equipamiento</button>
+                        <button class="btn-secondary" onclick="cerrarGestorEquipamientoSala()">Cancelar</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="seccion-crear-equipamiento" class="admin-section">
+                <div class="card">
+                    <h2>Crear Equipamiento</h2>
+                    <br>
+
+                    <form id="formEquipamiento">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="equipamientoNombre">Nombre</label>
+                                <input type="text" id="equipamientoNombre" placeholder="Ej: Proyector" required>
+                            </div>
+
+                            <div class="form-group full">
+                                <label for="equipamientoDescripcion">Descripción</label>
+                                <textarea id="equipamientoDescripcion" placeholder="Descripción breve del equipamiento"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" class="btn-primary">Crear Equipamiento</button>
+                            <button type="reset" class="btn-secondary">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="seccion-listar-equipamiento" class="admin-section">
+                <div class="card">
+                    <h2>Listado de Equipamiento</h2>
+                    <br>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th>Disponible en salas</th>
+                                <th>Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody id="tablaEquipamientos"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="equipamientosVacios" class="empty-box" style="display:none;">
+                        No hay equipamientos registrados.
+                    </div>
+                </div>
+            </section>
+
+            <section id="seccion-reservas" class="admin-section">
+                <div class="card mb-20">
+                    <h2>Filtros de Búsqueda</h2>
+                    <br>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="filtroUsuarioReserva">Buscar por usuario o descripción</label>
+                            <input type="text" id="filtroUsuarioReserva" placeholder="Ej: jperez, reunión, laboratorio">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="filtroSalaReserva">Sala o Auditorio</label>
+                            <select id="filtroSalaReserva">
+                                <option value="">Todas las salas</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="filtroFechaDesdeReserva">Fecha desde</label>
+                            <input type="date" id="filtroFechaDesdeReserva">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="filtroFechaHastaReserva">Fecha hasta</label>
+                            <input type="date" id="filtroFechaHastaReserva">
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button type="button" class="btn-primary" onclick="aplicarFiltrosReservas()">Aplicar Filtros</button>
+                        <button type="button" class="btn-secondary" onclick="limpiarFiltrosReservas()">Limpiar Filtros</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="section-title-row">
+                        <div>
+                            <h2>Todas las Reservas</h2>
+                            <span class="muted-text" id="contadorReservasFiltradas">Mostrando 0 reservas</span>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Sala</th>
+                                <th>Fecha</th>
+                                <th>Horario</th>
+                                <th>Descripción</th>
+                                <th>Equipamiento solicitado</th>
+                                <th>Acción</th>
+                            </tr>
+                            </thead>
+                            <tbody id="tablaReservas"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="reservasVacias" class="empty-box" style="display:none;">
+                        No existen reservas registradas con los filtros seleccionados.
+                    </div>
+                </div>
+            </section>
+
+
+            <section id="seccion-usuarios" class="admin-section">
+                <div class="card mb-20">
+                    <h2>Crear Usuario</h2>
+                    <br>
+
+                    <form id="formCrearUsuario">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="nuevoUsuarioUsername">Nombre de usuario</label>
+                                <input type="text" id="nuevoUsuarioUsername" placeholder="Ej: jperez" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="nuevoUsuarioPassword">Contraseña</label>
+                                <input type="password" id="nuevoUsuarioPassword" placeholder="Ingrese una contraseña" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="nuevoUsuarioRol">Rol</label>
+                                <select id="nuevoUsuarioRol" required>
+                                    <option value="USER">Usuario</option>
+                                    <option value="ADMIN">Administrador</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="actions">
+                            <button type="submit" class="btn-primary">Crear Usuario</button>
+                            <button type="reset" class="btn-secondary">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Usuarios del Sistema</h2>
+                    <br>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Rol</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody id="tablaUsuarios"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="usuariosVacios" class="empty-box" style="display:none;">
+                        No hay usuarios registrados.
+                    </div>
+                </div>
+            </section>
+
+            <section id="seccion-calendario" class="admin-section">
+                <div class="card">
+                    <div class="calendar-header">
+                        <button class="btn-secondary" onclick="cambiarMes(-1)">‹ Mes anterior</button>
+                        <h2 id="tituloCalendario"></h2>
+                        <button class="btn-secondary" onclick="cambiarMes(1)">Mes siguiente ›</button>
+                    </div>
+
+                    <div class="calendar-grid calendar-weekdays">
+                        <div>Lun</div>
+                        <div>Mar</div>
+                        <div>Mié</div>
+                        <div>Jue</div>
+                        <div>Vie</div>
+                        <div>Sáb</div>
+                        <div>Dom</div>
+                    </div>
+
+                    <div id="calendarioReservas" class="calendar-grid"></div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+</div>
+
+<div id="modalSala" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Editar Sala o Auditorio</h2>
+            <button class="modal-close" onclick="cerrarEditorSala()">×</button>
+        </div>
+
+        <form id="formEditarSala">
+            <input type="hidden" id="editSalaId">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editSalaNombre">Nombre</label>
+                    <input type="text" id="editSalaNombre" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editSalaCapacidad">Capacidad</label>
+                    <input type="number" id="editSalaCapacidad" min="1" required>
+                </div>
+
+                <div class="form-group full">
+                    <label for="editSalaDescripcion">Descripción</label>
+                    <textarea id="editSalaDescripcion" required></textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label class="checkbox-item">
+                        <input type="checkbox" id="editSalaDisponible">
+                        <span>Disponible para reservas</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-primary">Guardar Cambios</button>
+                <button type="button" class="btn-secondary" onclick="cerrarEditorSala()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<div id="modalEquipamiento" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Editar Equipamiento</h2>
+            <button class="modal-close" onclick="cerrarEditorEquipamiento()">×</button>
+        </div>
+
+        <form id="formEditarEquipamiento">
+            <input type="hidden" id="editEquipamientoId">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editEquipamientoNombre">Nombre</label>
+                    <input type="text" id="editEquipamientoNombre" required>
+                </div>
+
+                <div class="form-group full">
+                    <label for="editEquipamientoDescripcion">Descripción</label>
+                    <textarea id="editEquipamientoDescripcion"></textarea>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-primary">Guardar Cambios</button>
+                <button type="button" class="btn-secondary" onclick="cerrarEditorEquipamiento()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modalUsuario" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>Editar Rol de Usuario</h2>
+            <button class="modal-close" onclick="cerrarEditorUsuario()">×</button>
+        </div>
+
+        <form id="formEditarUsuario">
+            <input type="hidden" id="editUsuarioId">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editUsuarioNombre">Usuario</label>
+                    <input type="text" id="editUsuarioNombre" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="editUsuarioRol">Rol</label>
+                    <select id="editUsuarioRol" required>
+                        <option value="USER">Usuario</option>
+                        <option value="ADMIN">Administrador</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-primary">Guardar Cambios</button>
+                <button type="button" class="btn-secondary" onclick="cerrarEditorUsuario()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modalReserva" class="modal-overlay" style="display:none;">
+    <div class="modal-card wide-modal">
+        <div class="modal-header">
+            <h2>Editar Reserva</h2>
+            <button class="modal-close" onclick="cerrarEditorReserva()">×</button>
+        </div>
+
+        <form id="formEditarReservaAdmin">
+            <input type="hidden" id="editReservaId">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="editReservaUsuario">Usuario</label>
+                    <input type="text" id="editReservaUsuario" disabled>
+                </div>
+
+                <div class="form-group">
+                    <label for="editReservaSala">Sala o Auditorio</label>
+                    <select id="editReservaSala" required></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="editReservaFecha">Fecha</label>
+                    <input type="date" id="editReservaFecha" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="editReservaHoraInicio">Hora Inicio</label>
+                    <select id="editReservaHoraInicio" required></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="editReservaHoraFin">Hora Término</label>
+                    <select id="editReservaHoraFin" required></select>
+                </div>
+
+                <div class="form-group full">
+                    <label for="editReservaDescripcion">Descripción / Motivo</label>
+                    <textarea id="editReservaDescripcion"></textarea>
+                </div>
+
+                <div class="form-group full">
+                    <label>Equipamiento Requerido</label>
+                    <div id="editReservaEquipamientos" class="checkbox-group"></div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="btn-primary">Guardar Cambios</button>
+                <button type="button" class="btn-secondary" onclick="cerrarEditorReserva()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    validarAdmin();
+
+    let salas = [];
+    let equipamientos = [];
+    let reservas = [];
+    let usuarios = [];
+    let salaSeleccionadaId = null;
+    let fechaCalendario = new Date();
+    let reservaEditandoAdmin = null;
+
+    function formatearFecha(fecha) {
+        if (!fecha) return "";
+        const partes = fecha.split("-");
+        if (partes.length !== 3) return fecha;
+        return `${partes[2]}-${partes[1]}-${partes[0]}`;
+    }
+
+    function formatearHora(hora) {
+        if (!hora) return "";
+        return hora.substring(0, 5);
+    }
+
+    function generarHoras(inicio, fin) {
+        const horas = [];
+        let [h, m] = inicio.split(":").map(Number);
+
+        while (true) {
+            const hora = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+            horas.push(hora);
+
+            m += 30;
+
+            if (m === 60) {
+                m = 0;
+                h++;
+            }
+
+            const actual = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+            if (actual > fin) {
+                break;
+            }
+        }
+
+        return horas;
+    }
+
+    function cargarHorasEnSelect(fecha, selectInicioId, selectFinId, horaInicioSeleccionada, horaFinSeleccionada) {
+        const hi = document.getElementById(selectInicioId);
+        const hf = document.getElementById(selectFinId);
+
+        hi.innerHTML = "";
+        hf.innerHTML = "";
+
+        if (!fecha) return;
+
+        const dia = new Date(fecha + "T00:00:00").getDay();
+        let horas = [];
+
+        if (dia === 0) {
+            mostrarMensaje("No se permiten reservas los domingos");
+            return;
+        }
+
+        if (dia >= 1 && dia <= 5) {
+            horas = generarHoras("08:00", "22:00");
+        }
+
+        if (dia === 6) {
+            horas = generarHoras("08:00", "14:00");
+        }
+
+        horas.forEach(h => {
+            hi.innerHTML += `<option value="${h}">${h}</option>`;
+            hf.innerHTML += `<option value="${h}">${h}</option>`;
+        });
+
+        if (horaInicioSeleccionada) hi.value = formatearHora(horaInicioSeleccionada);
+        if (horaFinSeleccionada) hf.value = formatearHora(horaFinSeleccionada);
+    }
+
+    function mostrarSeccion(nombre, enlace) {
+        document.querySelectorAll(".admin-section").forEach(seccion => {
+            seccion.classList.remove("active-section");
+        });
+
+        document.getElementById("seccion-" + nombre).classList.add("active-section");
+
+        document.querySelectorAll(".menu a").forEach(a => {
+            a.classList.remove("active");
+        });
+
+        if (enlace) {
+            enlace.classList.add("active");
+        }
+
+        const titulos = {
+            resumen: "Resumen Administrador",
+            "crear-sala": "Crear Sala",
+            "listar-salas": "Listado de Salas",
+            "crear-equipamiento": "Crear Equipamiento",
+            "listar-equipamiento": "Listado de Equipamiento",
+            reservas: "Reservas del Sistema",
+            calendario: "Calendario de Reservas",
+            usuarios: "Gestión de Usuarios"
+        };
+
+        document.getElementById("tituloPagina").innerText = titulos[nombre];
+
+        if (nombre === "calendario") {
+            dibujarCalendario();
+        }
+    }
+
+    async function cargarTodo() {
+        await cargarEquipamientos();
+        await cargarSalas();
+        await cargarReservas();
+        await cargarUsuarios();
+        actualizarResumen();
+        dibujarGraficosResumen();
+        dibujarCalendario();
+    }
+
+    function actualizarResumen() {
+        document.getElementById("totalSalas").innerText = salas.length;
+        document.getElementById("salasDisponibles").innerText = salas.filter(s => s.disponible).length;
+        document.getElementById("totalEquipamientos").innerText = equipamientos.length;
+        document.getElementById("totalReservas").innerText = reservas.length;
+        document.getElementById("totalUsuarios").innerText = usuarios.length;
+    }
+
+    function dibujarGraficosResumen() {
+        dibujarGraficoReservasPorSala();
+        dibujarDonutDisponibilidad();
+        dibujarGraficoReservasPorMes();
+        dibujarProximasReservas();
+    }
+
+    function dibujarGraficoReservasPorSala() {
+        const contenedor = document.getElementById("graficoReservasSala");
+        contenedor.innerHTML = "";
+
+        if (salas.length === 0) {
+            contenedor.innerHTML = `<div class="empty-box">No hay salas registradas.</div>`;
+            return;
+        }
+
+        const conteo = salas.map(sala => {
+            return {
+                nombre: sala.nombre,
+                total: reservas.filter(r => r.sala?.id === sala.id).length
+            };
+        }).sort((a, b) => b.total - a.total);
+
+        const maximo = Math.max(...conteo.map(c => c.total), 1);
+
+        conteo.slice(0, 6).forEach(item => {
+            const ancho = (item.total / maximo) * 100;
+
+            contenedor.innerHTML += `
+                <div class="bar-row">
+                    <div class="bar-label">${item.nombre}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill" style="width:${ancho}%"></div>
+                    </div>
+                    <div class="bar-value">${item.total}</div>
+                </div>
+            `;
+        });
+    }
+
+    function dibujarDonutDisponibilidad() {
+        const disponibles = salas.filter(s => s.disponible).length;
+        const noDisponibles = salas.length - disponibles;
+        const porcentaje = salas.length === 0 ? 0 : Math.round((disponibles / salas.length) * 100);
+
+        document.getElementById("legendDisponibles").innerText = disponibles;
+        document.getElementById("legendNoDisponibles").innerText = noDisponibles;
+
+        const donut = document.getElementById("donutDisponibilidad");
+        donut.style.background = `conic-gradient(#0e5db3 0% ${porcentaje}%, #d62828 ${porcentaje}% 100%)`;
+        donut.innerHTML = `<span>${porcentaje}%</span>`;
+    }
+
+    function dibujarGraficoReservasPorMes() {
+        const contenedor = document.getElementById("graficoReservasMes");
+        contenedor.innerHTML = "";
+
+        const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+        const conteoMeses = Array(12).fill(0);
+
+        reservas.forEach(r => {
+            if (r.fecha) {
+                const mes = Number(r.fecha.split("-")[1]) - 1;
+                if (mes >= 0 && mes <= 11) {
+                    conteoMeses[mes]++;
+                }
+            }
+        });
+
+        const maximo = Math.max(...conteoMeses, 1);
+
+        meses.forEach((mes, index) => {
+            const alto = Math.max((conteoMeses[index] / maximo) * 120, conteoMeses[index] > 0 ? 12 : 4);
+
+            contenedor.innerHTML += `
+                <div class="mini-bar-item">
+                    <div class="mini-bar" style="height:${alto}px" title="${conteoMeses[index]} reservas"></div>
+                    <span>${mes}</span>
+                </div>
+            `;
+        });
+    }
+
+    function dibujarProximasReservas() {
+        const contenedor = document.getElementById("proximasReservas");
+        contenedor.innerHTML = "";
+
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+
+        const proximas = reservas
+            .filter(r => new Date(r.fecha + "T00:00:00") >= hoy)
+            .sort((a, b) => {
+                const fechaA = new Date(a.fecha + "T" + formatearHora(a.horaInicio));
+                const fechaB = new Date(b.fecha + "T" + formatearHora(b.horaInicio));
+                return fechaA - fechaB;
+            })
+            .slice(0, 5);
+
+        if (proximas.length === 0) {
+            contenedor.innerHTML = `<div class="empty-box">No hay próximas reservas.</div>`;
+            return;
+        }
+
+        proximas.forEach(r => {
+            contenedor.innerHTML += `
+                <div class="compact-item">
+                    <strong>${r.sala?.nombre || "Sala"}</strong>
+                    <span>${formatearFecha(r.fecha)} · ${formatearHora(r.horaInicio)} - ${formatearHora(r.horaFin)}</span>
+                    <small>${r.usuario?.username || "-"}</small>
+                </div>
+            `;
+        });
+    }
+
+    function nombresEquipamientosDeSala(sala) {
+        if (!sala.equipamientos || sala.equipamientos.length === 0) {
+            return '<span class="badge badge-neutral">Sin equipamiento</span>';
+        }
+
+        return sala.equipamientos
+            .map(e => `<span class="badge badge-ok">${e.nombre}</span>`)
+            .join(" ");
+    }
+
+    async function cargarSalas() {
+        const res = await fetch("/salas");
+        salas = await res.json();
+
+        const tabla = document.getElementById("tablaSalas");
+        const vacio = document.getElementById("salasVacias");
+        tabla.innerHTML = "";
+
+        if (salas.length === 0) {
+            vacio.style.display = "block";
+        } else {
+            vacio.style.display = "none";
+        }
+
+        salas.forEach(s => {
+            tabla.innerHTML += `
+                <tr>
+                    <td>
+                        <strong>${s.nombre || ""}</strong><br>
+                        <span class="muted-text">${s.descripcion || "-"}</span>
+                    </td>
+                    <td>${s.capacidad || 0}</td>
+                    <td>
+                        ${s.disponible
+                            ? '<span class="badge badge-ok">Disponible</span>'
+                            : '<span class="badge badge-off">No disponible</span>'}
+                    </td>
+                    <td class="badge-list">${nombresEquipamientosDeSala(s)}</td>
+                    <td>
+                        <div class="inline-actions">
+                            <button class="icon-btn settings" title="Equipamiento" onclick="abrirGestorEquipamientoSala(${s.id})">⚙️</button>
+                            <button class="icon-btn edit" title="Editar" onclick="abrirEditorSala(${s.id})">✏️</button>
+                            <button class="icon-btn delete" title="Eliminar" onclick="eliminarSala(${s.id})">✖</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+
+        actualizarFiltroSalasReservas();
+    }
+
+    document.getElementById("formSala").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const sala = {
+            nombre: document.getElementById("salaNombre").value.trim(),
+            capacidad: Number(document.getElementById("salaCapacidad").value),
+            descripcion: document.getElementById("salaDescripcion").value.trim(),
+            disponible: document.getElementById("salaDisponible").checked
+        };
+
+        if (!sala.nombre || !sala.descripcion || !sala.capacidad || sala.capacidad <= 0) {
+            mostrarMensaje("Debe completar nombre, descripción y una capacidad mayor que cero.", "warning");
+            return;
+        }
+
+        const response = await fetch("/salas", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sala)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Sala creada correctamente");
+            document.getElementById("formSala").reset();
+            document.getElementById("salaDisponible").checked = true;
+            await cargarTodo();
+            mostrarSeccion("listar-salas", document.querySelector('.menu a[onclick*="listar-salas"]'));
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible crear la sala");
+        }
+    });
+
+    function abrirEditorSala(id) {
+        const sala = salas.find(s => s.id === id);
+
+        if (!sala) {
+            mostrarMensaje("Sala no encontrada");
+            return;
+        }
+
+        document.getElementById("editSalaId").value = sala.id;
+        document.getElementById("editSalaNombre").value = sala.nombre || "";
+        document.getElementById("editSalaCapacidad").value = sala.capacidad || 0;
+        document.getElementById("editSalaDescripcion").value = sala.descripcion || "";
+        document.getElementById("editSalaDisponible").checked = sala.disponible;
+
+        document.getElementById("modalSala").style.display = "flex";
+    }
+
+    function cerrarEditorSala() {
+        document.getElementById("modalSala").style.display = "none";
+        document.getElementById("formEditarSala").reset();
+    }
+
+    document.getElementById("formEditarSala").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const id = document.getElementById("editSalaId").value;
+
+        const sala = {
+            nombre: document.getElementById("editSalaNombre").value.trim(),
+            capacidad: Number(document.getElementById("editSalaCapacidad").value),
+            descripcion: document.getElementById("editSalaDescripcion").value.trim(),
+            disponible: document.getElementById("editSalaDisponible").checked
+        };
+
+        if (!sala.nombre || !sala.descripcion || !sala.capacidad || sala.capacidad <= 0) {
+            mostrarMensaje("Debe completar nombre, descripción y una capacidad mayor que cero.", "warning");
+            return;
+        }
+
+        const response = await fetch("/salas/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sala)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Sala actualizada correctamente");
+            cerrarEditorSala();
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible actualizar la sala");
+        }
+    });
+
+    async function eliminarSala(id) {
+        if (!await confirmarAccion("¿Eliminar esta sala? Si tiene reservas asociadas, la base de datos podría impedirlo.")) {
+            return;
+        }
+
+        const response = await fetch("/salas/" + id, {
+            method: "DELETE"
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Sala eliminada correctamente");
+            await cargarTodo();
+        } else {
+            mostrarMensaje("No fue posible eliminar la sala. Puede tener reservas asociadas.");
+        }
+    }
+
+    function abrirGestorEquipamientoSala(id) {
+        salaSeleccionadaId = id;
+        const sala = salas.find(s => s.id === id);
+
+        if (!sala) {
+            mostrarMensaje("Sala no encontrada");
+            return;
+        }
+
+        document.getElementById("gestorEquipamientoSala").style.display = "block";
+        document.getElementById("tituloGestorEquipamiento").innerText =
+            "Habilitar equipamiento para: " + sala.nombre;
+
+        const contenedor = document.getElementById("equipamientosSalaCheckboxes");
+        contenedor.innerHTML = "";
+
+        if (equipamientos.length === 0) {
+            contenedor.innerHTML = `
+                <div class="empty-box">
+                    Primero debes crear equipamientos en el módulo Equipamiento.
+                </div>
+            `;
+            return;
+        }
+
+        const idsEquipamientosSala = (sala.equipamientos || []).map(e => e.id);
+
+        equipamientos.forEach(e => {
+            const checked = idsEquipamientosSala.includes(e.id) ? "checked" : "";
+
+            contenedor.innerHTML += `
+                <label class="checkbox-item checkbox-card">
+                    <input type="checkbox" name="equipamientoSala" value="${e.id}" ${checked}>
+                    <span>
+                        <strong>${e.nombre}</strong><br>
+                        <small>${e.descripcion || "Sin descripción"}</small>
+                    </span>
+                </label>
+            `;
+        });
+
+        document.getElementById("gestorEquipamientoSala").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+
+    function cerrarGestorEquipamientoSala() {
+        salaSeleccionadaId = null;
+        document.getElementById("gestorEquipamientoSala").style.display = "none";
+    }
+
+    async function guardarEquipamientoSala() {
+        if (!salaSeleccionadaId) {
+            mostrarMensaje("No hay una sala seleccionada");
+            return;
+        }
+
+        const idsSeleccionados = Array.from(
+            document.querySelectorAll('input[name="equipamientoSala"]:checked')
+        ).map(input => Number(input.value));
+
+        const response = await fetch(`/salas/${salaSeleccionadaId}/equipamientos`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(idsSeleccionados)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Equipamiento de la sala actualizado correctamente");
+            cerrarGestorEquipamientoSala();
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible actualizar el equipamiento de la sala");
+        }
+    }
+
+    async function cargarEquipamientos() {
+        const res = await fetch("/equipamientos");
+        equipamientos = await res.json();
+
+        const tabla = document.getElementById("tablaEquipamientos");
+        const vacio = document.getElementById("equipamientosVacios");
+        tabla.innerHTML = "";
+
+        if (equipamientos.length === 0) {
+            vacio.style.display = "block";
+        } else {
+            vacio.style.display = "none";
+        }
+
+        equipamientos.forEach(e => {
+            const salasDisponibles = e.salas && e.salas.length > 0
+                ? e.salas.map(s => `<span class="badge badge-ok">${s.nombre}</span>`).join(" ")
+                : '<span class="badge badge-neutral">Sin salas habilitadas</span>';
+
+            tabla.innerHTML += `
+                <tr>
+                    <td>${e.nombre || ""}</td>
+                    <td>${e.descripcion || "-"}</td>
+                    <td class="badge-list">${salasDisponibles}</td>
+                    <td>
+                        <div class="inline-actions">
+                            <button class="icon-btn edit" title="Editar" onclick="abrirEditorEquipamiento(${e.id})">✏️</button>
+                            <button class="icon-btn delete" title="Eliminar" onclick="eliminarEquipamiento(${e.id})">✖</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function abrirEditorEquipamiento(id) {
+        const equipamiento = equipamientos.find(e => e.id === id);
+
+        if (!equipamiento) {
+            mostrarMensaje("Equipamiento no encontrado");
+            return;
+        }
+
+        document.getElementById("editEquipamientoId").value = equipamiento.id;
+        document.getElementById("editEquipamientoNombre").value = equipamiento.nombre || "";
+        document.getElementById("editEquipamientoDescripcion").value = equipamiento.descripcion || "";
+
+        document.getElementById("modalEquipamiento").style.display = "flex";
+    }
+
+    function cerrarEditorEquipamiento() {
+        document.getElementById("modalEquipamiento").style.display = "none";
+        document.getElementById("formEditarEquipamiento").reset();
+    }
+
+    document.getElementById("formEditarEquipamiento").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const id = document.getElementById("editEquipamientoId").value;
+
+        const equipamiento = {
+            nombre: document.getElementById("editEquipamientoNombre").value,
+            descripcion: document.getElementById("editEquipamientoDescripcion").value
+        };
+
+        const response = await fetch("/equipamientos/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(equipamiento)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Equipamiento actualizado correctamente");
+            cerrarEditorEquipamiento();
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible actualizar el equipamiento");
+        }
+    });
+
+    document.getElementById("formEquipamiento").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const equipamiento = {
+            nombre: document.getElementById("equipamientoNombre").value,
+            descripcion: document.getElementById("equipamientoDescripcion").value
+        };
+
+        const response = await fetch("/equipamientos", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(equipamiento)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Equipamiento creado correctamente");
+            document.getElementById("formEquipamiento").reset();
+            await cargarTodo();
+            mostrarSeccion("listar-equipamiento", document.querySelector('.menu a[onclick*="listar-equipamiento"]'));
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible crear el equipamiento");
+        }
+    });
+
+    async function eliminarEquipamiento(id) {
+        if (!await confirmarAccion("¿Eliminar este equipamiento? Si está asociado a reservas, la base de datos podría impedirlo.")) {
+            return;
+        }
+
+        const response = await fetch("/equipamientos/" + id, {
+            method: "DELETE"
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Equipamiento eliminado correctamente");
+            await cargarTodo();
+        } else {
+            mostrarMensaje("No fue posible eliminar el equipamiento. Puede estar asociado a una reserva.");
+        }
+    }
+
+    async function cargarReservas() {
+        const res = await fetch("/reservas");
+        reservas = await res.json();
+        renderizarReservas(obtenerReservasFiltradas());
+    }
+
+    function actualizarFiltroSalasReservas() {
+        const select = document.getElementById("filtroSalaReserva");
+
+        if (!select) {
+            return;
+        }
+
+        const valorActual = select.value;
+        select.innerHTML = `<option value="">Todas las salas</option>`;
+
+        salas.forEach(s => {
+            select.innerHTML += `<option value="${s.id}">${s.nombre}</option>`;
+        });
+
+        select.value = valorActual;
+    }
+
+    function obtenerReservasFiltradas() {
+        const texto = (document.getElementById("filtroUsuarioReserva")?.value || "")
+            .trim()
+            .toLowerCase();
+
+        const salaId = document.getElementById("filtroSalaReserva")?.value || "";
+        const fechaDesde = document.getElementById("filtroFechaDesdeReserva")?.value || "";
+        const fechaHasta = document.getElementById("filtroFechaHastaReserva")?.value || "";
+
+        return reservas.filter(r => {
+            const usuario = (r.usuario?.username || "").toLowerCase();
+            const descripcion = (r.descripcion || "").toLowerCase();
+            const salaNombre = (r.sala?.nombre || "").toLowerCase();
+
+            const coincideTexto =
+                !texto ||
+                usuario.includes(texto) ||
+                descripcion.includes(texto) ||
+                salaNombre.includes(texto);
+
+            const coincideSala =
+                !salaId ||
+                String(r.sala?.id || "") === String(salaId);
+
+            const coincideDesde =
+                !fechaDesde ||
+                r.fecha >= fechaDesde;
+
+            const coincideHasta =
+                !fechaHasta ||
+                r.fecha <= fechaHasta;
+
+            return coincideTexto && coincideSala && coincideDesde && coincideHasta;
+        });
+    }
+
+    function aplicarFiltrosReservas() {
+        const fechaDesde = document.getElementById("filtroFechaDesdeReserva").value;
+        const fechaHasta = document.getElementById("filtroFechaHastaReserva").value;
+
+        if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) {
+            mostrarMensaje("La fecha desde no puede ser mayor que la fecha hasta.", "warning");
+            return;
+        }
+
+        renderizarReservas(obtenerReservasFiltradas());
+    }
+
+    function limpiarFiltrosReservas() {
+        document.getElementById("filtroUsuarioReserva").value = "";
+        document.getElementById("filtroSalaReserva").value = "";
+        document.getElementById("filtroFechaDesdeReserva").value = "";
+        document.getElementById("filtroFechaHastaReserva").value = "";
+
+        renderizarReservas(reservas);
+    }
+
+    function renderizarReservas(listaReservas) {
+        const tabla = document.getElementById("tablaReservas");
+        const vacio = document.getElementById("reservasVacias");
+        const contador = document.getElementById("contadorReservasFiltradas");
+
+        tabla.innerHTML = "";
+
+        if (contador) {
+            contador.innerText = `Mostrando ${listaReservas.length} de ${reservas.length} reservas`;
+        }
+
+        if (listaReservas.length === 0) {
+            vacio.style.display = "block";
+        } else {
+            vacio.style.display = "none";
+        }
+
+        listaReservas.forEach(r => {
+            const equipos = r.equipamientos && r.equipamientos.length > 0
+                ? r.equipamientos.map(e => e.nombre).join(", ")
+                : "-";
+
+            tabla.innerHTML += `
+                <tr>
+                    <td>${r.usuario?.username || "-"}</td>
+                    <td>${r.sala?.nombre || ""}</td>
+                    <td>${formatearFecha(r.fecha)}</td>
+                    <td>${formatearHora(r.horaInicio)} - ${formatearHora(r.horaFin)}</td>
+                    <td>${r.descripcion || "-"}</td>
+                    <td>${equipos}</td>
+                    <td>
+                        <div class="inline-actions">
+                            <button class="icon-btn edit" title="Editar" onclick="abrirEditorReserva(${r.id})">✏️</button>
+                            <button class="icon-btn delete" title="Eliminar" onclick="eliminarReserva(${r.id})">✖</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    document.getElementById("filtroUsuarioReserva").addEventListener("input", aplicarFiltrosReservas);
+    document.getElementById("filtroSalaReserva").addEventListener("change", aplicarFiltrosReservas);
+    document.getElementById("filtroFechaDesdeReserva").addEventListener("change", aplicarFiltrosReservas);
+    document.getElementById("filtroFechaHastaReserva").addEventListener("change", aplicarFiltrosReservas);
+
+    async function abrirEditorReserva(id) {
+        reservaEditandoAdmin = reservas.find(r => r.id === id);
+
+        if (!reservaEditandoAdmin) {
+            mostrarMensaje("Reserva no encontrada");
+            return;
+        }
+
+        const selectSala = document.getElementById("editReservaSala");
+        selectSala.innerHTML = `<option value="">Seleccione una sala o auditorio</option>`;
+
+        salas.filter(s => s.disponible).forEach(s => {
+            selectSala.innerHTML += `<option value="${s.id}">${s.nombre}</option>`;
+        });
+
+        const salaActualId = reservaEditandoAdmin.sala?.id;
+
+        if (salaActualId && !salas.filter(s => s.disponible).some(s => s.id === salaActualId)) {
+            selectSala.innerHTML += `<option value="${salaActualId}">${reservaEditandoAdmin.sala.nombre}</option>`;
+        }
+
+        document.getElementById("editReservaId").value = reservaEditandoAdmin.id;
+        document.getElementById("editReservaUsuario").value = reservaEditandoAdmin.usuario?.username || "-";
+        document.getElementById("editReservaSala").value = salaActualId || "";
+        document.getElementById("editReservaFecha").value = reservaEditandoAdmin.fecha || "";
+        document.getElementById("editReservaDescripcion").value = reservaEditandoAdmin.descripcion || "";
+
+        cargarHorasEnSelect(
+            reservaEditandoAdmin.fecha,
+            "editReservaHoraInicio",
+            "editReservaHoraFin",
+            reservaEditandoAdmin.horaInicio,
+            reservaEditandoAdmin.horaFin
+        );
+
+        const idsEquipamientos = (reservaEditandoAdmin.equipamientos || []).map(e => e.id);
+        await cargarEquipamientosReservaAdmin(salaActualId, idsEquipamientos);
+
+        document.getElementById("modalReserva").style.display = "flex";
+    }
+
+    function cerrarEditorReserva() {
+        reservaEditandoAdmin = null;
+        document.getElementById("modalReserva").style.display = "none";
+        document.getElementById("formEditarReservaAdmin").reset();
+    }
+
+    async function cargarEquipamientosReservaAdmin(salaId, idsSeleccionados = []) {
+        const container = document.getElementById("editReservaEquipamientos");
+        container.innerHTML = "";
+
+        if (!salaId) {
+            container.innerHTML = `<p class="muted-text">Seleccione una sala para ver su equipamiento disponible.</p>`;
+            return;
+        }
+
+        const res = await fetch(`/salas/${salaId}/equipamientos`);
+
+        if (!res.ok) {
+            container.innerHTML = `<p class="empty-box">No fue posible cargar el equipamiento de la sala.</p>`;
+            return;
+        }
+
+        const equipos = await res.json();
+
+        if (equipos.length === 0) {
+            container.innerHTML = `<p class="empty-box">Esta sala no tiene equipamiento habilitado.</p>`;
+            return;
+        }
+
+        equipos.forEach(e => {
+            const checked = idsSeleccionados.includes(e.id) ? "checked" : "";
+
+            container.innerHTML += `
+                <label class="checkbox-item">
+                    <input type="checkbox" value="${e.id}" name="editReservaEquipamiento" ${checked}>
+                    <span>${e.nombre}</span>
+                </label>
+            `;
+        });
+    }
+
+    document.getElementById("editReservaFecha").addEventListener("change", function() {
+        cargarHorasEnSelect(
+            this.value,
+            "editReservaHoraInicio",
+            "editReservaHoraFin"
+        );
+    });
+
+    document.getElementById("editReservaSala").addEventListener("change", function() {
+        cargarEquipamientosReservaAdmin(this.value, []);
+    });
+
+    document.getElementById("formEditarReservaAdmin").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const id = document.getElementById("editReservaId").value;
+        const salaId = document.getElementById("editReservaSala").value;
+        const hi = document.getElementById("editReservaHoraInicio").value;
+        const hf = document.getElementById("editReservaHoraFin").value;
+
+        if (!salaId) {
+            mostrarMensaje("Seleccione una sala o auditorio");
+            return;
+        }
+
+        if (hi >= hf) {
+            mostrarMensaje("La hora de término debe ser mayor que la hora de inicio");
+            return;
+        }
+
+        const equipamientosSeleccionados = Array.from(
+            document.querySelectorAll('input[name="editReservaEquipamiento"]:checked')
+        ).map(e => ({ id: e.value }));
+
+        const reservaActualizada = {
+            fecha: document.getElementById("editReservaFecha").value,
+            horaInicio: hi,
+            horaFin: hf,
+            descripcion: document.getElementById("editReservaDescripcion").value,
+            sala: { id: salaId },
+            usuario: { id: reservaEditandoAdmin.usuario?.id },
+            equipamientos: equipamientosSeleccionados
+        };
+
+        const response = await fetch("/reservas/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(reservaActualizada)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Reserva actualizada correctamente");
+            cerrarEditorReserva();
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible actualizar la reserva");
+        }
+    });
+
+    async function eliminarReserva(id) {
+        if (!await confirmarAccion("¿Eliminar esta reserva?")) {
+            return;
+        }
+
+        const response = await fetch("/reservas/" + id, {
+            method: "DELETE"
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Reserva eliminada correctamente");
+            await cargarTodo();
+        } else {
+            mostrarMensaje("No fue posible eliminar la reserva");
+        }
+    }
+
+    document.getElementById("formCrearUsuario").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const usuario = {
+            username: document.getElementById("nuevoUsuarioUsername").value,
+            password: document.getElementById("nuevoUsuarioPassword").value,
+            rol: document.getElementById("nuevoUsuarioRol").value
+        };
+
+        if (!usuario.username || !usuario.password || !usuario.rol) {
+            mostrarMensaje("Complete todos los campos del usuario");
+            return;
+        }
+
+        const response = await fetch("/usuarios", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(usuario)
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Usuario creado correctamente");
+            document.getElementById("formCrearUsuario").reset();
+            document.getElementById("nuevoUsuarioRol").value = "USER";
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible crear el usuario");
+        }
+    });
+
+    async function cargarUsuarios() {
+        const res = await fetch("/usuarios");
+        usuarios = await res.json();
+
+        const tabla = document.getElementById("tablaUsuarios");
+        const vacio = document.getElementById("usuariosVacios");
+        tabla.innerHTML = "";
+
+        if (usuarios.length === 0) {
+            vacio.style.display = "block";
+        } else {
+            vacio.style.display = "none";
+        }
+
+        const usuarioActualId = Number(localStorage.getItem("usuarioId"));
+
+        usuarios.forEach(u => {
+            const esUsuarioActual = u.id === usuarioActualId;
+
+            tabla.innerHTML += `
+                <tr>
+                    <td>
+                        <strong>${u.username || ""}</strong>
+                        ${esUsuarioActual ? '<br><span class="muted-text">Sesión actual</span>' : ''}
+                    </td>
+                    <td>
+                        ${u.rol === "ADMIN"
+                            ? '<span class="badge badge-ok">Administrador</span>'
+                            : '<span class="badge badge-neutral">Usuario</span>'}
+                    </td>
+                    <td>
+                        <div class="inline-actions">
+                            <button class="icon-btn edit" title="Editar rol" onclick="abrirEditorUsuario(${u.id})">✏️</button>
+                            ${esUsuarioActual
+                                ? '<button class="icon-btn delete" title="No puedes eliminar tu propia sesión" disabled>✖</button>'
+                                : `<button class="icon-btn delete" title="Eliminar" onclick="eliminarUsuario(${u.id})">✖</button>`}
+                        </div>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function abrirEditorUsuario(id) {
+        const usuario = usuarios.find(u => u.id === id);
+
+        if (!usuario) {
+            mostrarMensaje("Usuario no encontrado");
+            return;
+        }
+
+        document.getElementById("editUsuarioId").value = usuario.id;
+        document.getElementById("editUsuarioNombre").value = usuario.username || "";
+        document.getElementById("editUsuarioRol").value = usuario.rol || "USER";
+
+        document.getElementById("modalUsuario").style.display = "flex";
+    }
+
+    function cerrarEditorUsuario() {
+        document.getElementById("modalUsuario").style.display = "none";
+        document.getElementById("formEditarUsuario").reset();
+    }
+
+    document.getElementById("formEditarUsuario").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const id = document.getElementById("editUsuarioId").value;
+        const rol = document.getElementById("editUsuarioRol").value;
+        const usuarioActualId = localStorage.getItem("usuarioId");
+
+        const response = await fetch("/usuarios/" + id + "/rol", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rol: rol })
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Rol actualizado correctamente");
+
+            if (String(id) === String(usuarioActualId)) {
+                localStorage.setItem("rol", rol);
+            }
+
+            cerrarEditorUsuario();
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible actualizar el rol");
+        }
+    });
+
+    async function eliminarUsuario(id) {
+        const usuarioActualId = localStorage.getItem("usuarioId");
+
+        if (String(id) === String(usuarioActualId)) {
+            mostrarMensaje("No puedes eliminar el usuario con la sesión actualmente iniciada.");
+            return;
+        }
+
+        if (!await confirmarAccion("¿Eliminar este usuario? También se eliminarán sus reservas asociadas.")) {
+            return;
+        }
+
+        const response = await fetch("/usuarios/" + id, {
+            method: "DELETE"
+        });
+
+        if (response.ok) {
+            mostrarMensaje("Usuario eliminado correctamente");
+            await cargarTodo();
+        } else {
+            const mensaje = await response.text();
+            mostrarMensaje(mensaje || "No fue posible eliminar el usuario");
+        }
+    }
+
+    function cambiarMes(cambio) {
+        fechaCalendario.setMonth(fechaCalendario.getMonth() + cambio);
+        dibujarCalendario();
+    }
+
+    function reservasPorFecha(fechaISO) {
+        return reservas.filter(r => r.fecha === fechaISO);
+    }
+
+    function dibujarCalendario() {
+        const contenedor = document.getElementById("calendarioReservas");
+        const titulo = document.getElementById("tituloCalendario");
+
+        if (!contenedor || !titulo) {
+            return;
+        }
+
+        const anio = fechaCalendario.getFullYear();
+        const mes = fechaCalendario.getMonth();
+
+        const nombreMes = fechaCalendario.toLocaleDateString("es-CL", {
+            month: "long",
+            year: "numeric"
+        });
+
+        titulo.innerText = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+
+        contenedor.innerHTML = "";
+
+        const primerDia = new Date(anio, mes, 1);
+        const ultimoDia = new Date(anio, mes + 1, 0);
+
+        let diaSemana = primerDia.getDay();
+        diaSemana = diaSemana === 0 ? 7 : diaSemana;
+
+        for (let i = 1; i < diaSemana; i++) {
+            contenedor.innerHTML += `<div class="calendar-day empty"></div>`;
+        }
+
+        for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
+            const fechaISO = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+            const reservasDia = reservasPorFecha(fechaISO);
+
+            let eventos = "";
+
+            reservasDia.forEach(r => {
+                eventos += `
+                    <div class="calendar-event" title="${r.descripcion || ""}">
+                        <strong>${formatearHora(r.horaInicio)}</strong>
+                        ${r.sala?.nombre || "Sala"}
+                    </div>
+                `;
+            });
+
+            contenedor.innerHTML += `
+                <div class="calendar-day">
+                    <div class="calendar-day-number">${dia}</div>
+                    ${eventos}
+                </div>
+            `;
+        }
+    }
+
+    cargarTodo();
+</script>
+
+</body>
+</html>
